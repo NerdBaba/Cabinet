@@ -44,6 +44,7 @@ struct SteamScanner: Sendable {
                                   lastPlayedAt: old?.lastPlayedAt ?? state.string("LastPlayed").flatMap(Double.init).map { $0 * 1000 }))
             }
         }
+        games += SteamShortcutScanner(root: root).scan(existing: existing)
         return games
     }
 
@@ -73,12 +74,14 @@ struct SteamScanner: Sendable {
 }
 
 indirect enum VDFValue {
-    case string(String), object([String: VDFValue])
+    case string(String), int(Int64), object([String: VDFValue])
     var stringValue: String? { if case .string(let value) = self { return value }; return nil }
+    var intValue: Int64? { if case .int(let value) = self { return value }; return nil }
     var objectValue: [String: VDFValue]? { if case .object(let value) = self { return value }; return nil }
 }
 extension Dictionary where Key == String, Value == VDFValue {
     func string(_ key: String) -> String? { self[key]?.stringValue }
+    func int(_ key: String) -> Int64? { self[key]?.intValue }
     func object(_ key: String) -> [String: VDFValue]? { self[key]?.objectValue }
 }
 
