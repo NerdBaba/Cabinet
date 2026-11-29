@@ -79,15 +79,15 @@ struct LibraryView: View {
 
     private var sidebar: some View {
         List(selection: $selection) {
-            sidebarRow("all", symbol: "square.grid.2x2")
-            sidebarRow("custom", symbol: "plus")
+            sidebarRow("all", icon: .symbol("square.grid.2x2"))
+            sidebarRow("custom", icon: .symbol("plus"))
             let sources = [GameSource.appstore, .steam, .heroic, .crossover].filter { source in
                 store.games.contains { $0.source == source }
             }
             if !sources.isEmpty {
                 Section("Imported") {
                     ForEach(sources) { source in
-                        sidebarRow(source.rawValue, symbol: source == .appstore ? "bag" : source == .steam ? "gamecontroller" : source == .heroic ? "flame" : "wineglass")
+                        sidebarRow(source.rawValue, icon: sourceIcon(source))
                     }
                 }
             }
@@ -97,8 +97,18 @@ struct LibraryView: View {
         .accessibilityLabel("Game sources")
     }
 
-    private func sidebarRow(_ source: String, symbol: String) -> some View {
-        Label(sourceTitle(source), systemImage: symbol)
+    private func sourceIcon(_ source: GameSource) -> SourceIcon {
+        switch source {
+        case .appstore: return .symbol("apple.logo")
+        case .steam: return .brand("SteamIcon", fallback: "gamecontroller")
+        case .heroic: return .brand("HeroicIcon", fallback: "flame")
+        case .crossover: return .brand("CrossOverIcon", fallback: "wineglass")
+        case .custom: return .symbol("plus")
+        }
+    }
+
+    private func sidebarRow(_ source: String, icon: SourceIcon) -> some View {
+        Label { Text(sourceTitle(source)) } icon: { SourceIconView(icon: icon) }
             .badge(store.games.filter { (showHidden || !$0.hidden) && (source == "all" || $0.source.rawValue == source) }.count)
             .tag(source)
     }
@@ -187,6 +197,33 @@ struct LibraryView: View {
     private func refetch(_ game: Game, title: String? = nil) { Task { do { try await store.fetchCover(id: game.id, searchTitle: title); notify("Cover updated") } catch { store.errorMessage = "Cover fetch failed: \(error.localizedDescription)" } } }
     private func chooseArt(_ game: Game, kind: ArtKind) { guard let url = pickFile(message: kind == .cover ? "Select a custom poster image" : "Select a custom logo image", images: true) else { return }; Task { do { try await store.setCustomArt(id: game.id, fileURL: url, kind: kind); notify("Custom art updated") } catch { store.errorMessage = "Could not set custom art: \(error.localizedDescription)" } } }
     private func notify(_ text: String, dismiss: Bool = true) { notice = text; if dismiss { Task { try? await Task.sleep(for: .seconds(4)); if notice == text { notice = nil } } } }
+}
+
+enum SourceIcon {
+    case symbol(String)
+    case brand(String, fallback: String)
+}
+
+struct SourceIconView: View {
+    let icon: SourceIcon
+    var body: some View {
+        switch icon {
+        case .symbol(let name):
+            Image(systemName: name)
+        case .brand(let resource, let fallback):
+            if let url = Bundle.main.resourceURL?.appendingPathComponent("\(resource).png"),
+               let image = NSImage(contentsOf: url) {
+                Image(nsImage: image)
+                    .renderingMode(.original)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 16, height: 16)
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: fallback)
+            }
+        }
+    }
 }
 
 struct GlassIconButton: View {
