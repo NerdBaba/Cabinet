@@ -18,7 +18,7 @@ Cabinet gathers installed games into one browsable shelf. Its interface uses Swi
 
 ## What it does
 
-- Finds Mac applications and games, installed Steam titles, Heroic library entries, and CrossOver launchers.
+- Finds Mac applications and games, installed Steam titles and non-Steam shortcuts, Heroic library entries, and CrossOver launchers.
 - Lets you add custom launch commands, edit game details, and hide entries without removing them.
 - Filters by source, searches the library, and adjusts poster size and grid columns.
 - Downloads covers from SteamGridDB, uses locally cached Steam artwork, and accepts custom covers and logos.
